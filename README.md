@@ -105,3 +105,52 @@ $response = Rabbit::rpc('message', 'queue-name', ['connection' => [
 
 var_dump($response);
 ```
+
+### RPC client resilience
+
+Transport failures are reported as typed exceptions (all extend `Vladmeh\RabbitMQ\Exceptions\RpcException`):
+
+| Exception | Phase | Safe to retry |
+|---|---|---|
+| `RpcConnectionException` | connect, channel, `queue_declare`, `basic_consume` | always |
+| `RpcPublishException` | publish or connection loss before the response | only for idempotent requests |
+| `RpcTimeoutException` | no response within `channel_rpc_timeout` | only for idempotent requests |
+| `RpcResponseException` | response is empty | only for idempotent requests |
+
+The package does not log errors or build HTTP responses: handle the exception and logging in the application.
+
+Retries are disabled by default (`attempts = 1`, `retry_ambiguous = false`), so behavior is unchanged. Configure them in `config/rabbit.php`:
+
+```php
+'rpc' => [
+    'attempts'        => 3,
+    'backoff_ms'      => [100, 300],
+    'retry_ambiguous' => false,
+],
+```
+
+or per call:
+
+```php
+use Vladmeh\RabbitMQ\Services\Rpc;
+
+$response = app(Rpc::class)
+    ->requestWithOptions('message', 'queue-name', [
+        'attempts'        => 3,
+        'backoff_ms'      => [100, 300],
+        'retry_ambiguous' => true,
+    ])
+    ->getResponse();
+```
+
+`RpcConnectionException` is retried up to `attempts`, with a new connection on every attempt. `RpcPublishException`, `RpcTimeoutException` and `RpcResponseException` are retried only when `retry_ambiguous` is enabled — use it for idempotent requests.
+
+After the final failed attempt the client dispatches `Vladmeh\RabbitMQ\Events\RpcFailed`:
+
+```php
+use Vladmeh\RabbitMQ\Events\RpcFailed;
+
+Event::listen(RpcFailed::class, function (RpcFailed $event) {
+    // $event->queue, $event->message, $event->attempts, $event->exception
+});
+```

@@ -42,7 +42,20 @@ abstract class AbstractRabbit
         }
 
         $this->properties = array_replace_recursive($this->properties, $options);
-        $this->connection();
+
+        if ($this->connectOnConstruct()) {
+            $this->connection();
+        }
+    }
+
+    /**
+     * Нужно ли открывать соединение при создании экземпляра.
+     *
+     * @return bool
+     */
+    protected function connectOnConstruct(): bool
+    {
+        return true;
     }
 
     /**

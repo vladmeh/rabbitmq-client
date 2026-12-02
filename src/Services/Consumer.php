@@ -3,9 +3,7 @@
 namespace Vladmeh\RabbitMQ\Services;
 
 use Closure;
-use ErrorException;
 use Exception;
-use Illuminate\Support\Facades\Log;
 use PhpAmqpLib\Message\AMQPMessage;
 use Vladmeh\RabbitMQ\AbstractRabbit;
 
@@ -47,12 +45,7 @@ class Consumer extends AbstractRabbit
         );
 
         while ($this->getChannel()->is_consuming()) {
-            try {
-                $this->getChannel()->wait();
-            } catch (ErrorException $e) {
-                Log::error($e->getMessage());
-                abort(500, $e->getMessage());
-            }
+            $this->getChannel()->wait();
         }
 
         return $this;

@@ -10,6 +10,12 @@ return [
     ],
     'connection' => [],
 
+    'rpc' => [
+        'attempts'        => 1,
+        'backoff_ms'      => [100, 300],
+        'retry_ambiguous' => false,
+    ],
+
     'exchange_declare' => [
         'type'              => 'direct',
         'passive'           => false,
