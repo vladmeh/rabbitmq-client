@@ -19,10 +19,7 @@ class ProducerTest extends TestCase
      */
     public $publish;
 
-    /**
-     * @test
-     */
-    public function it_can_be_publish_message_in_the_existing_queue(): void
+    public function test_it_can_be_publish_message_in_the_existing_queue(): void
     {
         try {
             $this->publish = Rabbit::publish('hello', '', self::QUEUE);
@@ -47,10 +44,7 @@ class ProducerTest extends TestCase
         $this->assertTrue($publish->getChannel()->is_open());
     }
 
-    /**
-     * @test
-     */
-    public function it_can_be_publish_message_in_the_existing_exchange(): void
+    public function test_it_can_be_publish_message_in_the_existing_exchange(): void
     {
         try {
             $this->publish = Rabbit::publish('hello', 'amq.direct', self::QUEUE);
@@ -70,6 +64,11 @@ class ProducerTest extends TestCase
     protected function tearDown(): void
     {
         parent::tearDown();
+
+        if ($this->publish === null) {
+            return;
+        }
+
         $this->publish->getChannel()->queue_purge(self::QUEUE);
 
         try {

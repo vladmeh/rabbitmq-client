@@ -19,10 +19,7 @@ class ConsumerTest extends TestCase
      */
     public $response;
 
-    /**
-     * @test
-     */
-    public function it_can_be_listen_to_an_existing_queue(): void
+    public function test_it_can_be_listen_to_an_existing_queue(): void
     {
         try {
             $consumer = Rabbit::consume(self::QUEUE, function (AMQPMessage $msg) {
